@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Simple Shop</title>
+    <style>
+      :root {
+        --accent: #0ea5a4;
+        --muted: #666;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        font-family:
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          Helvetica,
+          Arial;
+        margin: 0;
+        color: #111;
+      }
+      header {
+        background: linear-gradient(90deg, #06b6d4, #0ea5a4);
+        color: #fff;
+        padding: 1rem 2rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .container {
+        display: grid;
+        grid-template-columns: 1fr 320px;
+        gap: 1rem;
+        padding: 1rem;
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .products {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 1rem;
+      }
+      .card {
+        border: 1px solid #eee;
+        padding: 1rem;
+        border-radius: 8px;
+        background: #fff;
+      }
+      .card img {
+        width: 100%;
+        height: 140px;
+        object-fit: cover;
+        border-radius: 6px;
+      }
+      .row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 0.5rem;
+      }
+      button {
+        background: var(--accent);
+        color: #fff;
+        border: 0;
+        padding: 0.5rem 0.75rem;
+        border-radius: 6px;
+        cursor: pointer;
+      }
+      button.ghost {
+        background: #f3f4f6;
+        color: #111;
+      }
+      aside {
+        border-left: 1px solid #eee;
+        padding: 1rem;
+      }
+      .cart-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .cart-item {
+        display: flex;
+        gap: 0.5rem;
+        align-items: center;
+      }
+      .qty {
+        display: flex;
+        gap: 0.25rem;
+        align-items: center;
+      }
+      footer {
+        padding: 1rem;
+        text-align: center;
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      @media (max-width: 900px) {
+        .container {
+          grid-template-columns: 1fr;
+        }
+        aside {
+          order: 2;
+          border-left: 0;
+          border-top: 1px solid #eee;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 style="margin: 0; font-size: 1.1rem">Simple Shop</h1>
+      <div style="font-size: 0.95rem; opacity: 0.95">
+        Welcome — demo shopping page
+      </div>
+    </header>
+
+    <main class="container">
+      <section>
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+          "
+        >
+          <h2 style="margin: 0">Products</h2>
+          <input
+            id="search"
+            placeholder="Search products"
+            style="
+              padding: 0.4rem 0.6rem;
+              border-radius: 6px;
+              border: 1px solid #ddd;
+            "
+          />
+        </div>
+
+        <div class="products" id="products"></div>
+      </section>
+
+      <aside>
+        <h3 style="margin-top: 0">Cart</h3>
+        <div class="cart-list" id="cart"></div>
+        <div class="row" style="margin-top: 1rem">
+          <strong>Total:</strong>
+          <div id="total">$0.00</div>
+        </div>
+        <div style="margin-top: 1rem">
+          <button id="checkout">Checkout</button>
+          <button id="clear" class="ghost" style="margin-left: 0.5rem">
+            Clear
+          </button>
+        </div>
+      </aside>
+    </main>
+
+    <footer>Built for demo — open and try adding items to the cart.</footer>
+
+    <script>
+      const PRODUCTS = [
+        {
+          id: 1,
+          name: "Classic Tee",
+          price: 19.99,
+          img: "https://picsum.photos/seed/tee/400/300",
+        },
+        {
+          id: 2,
+          name: "Sneakers",
+          price: 59.99,
+          img: "https://picsum.photos/seed/sneakers/400/300",
+        },
+        {
+          id: 3,
+          name: "Denim Jacket",
+          price: 89.0,
+          img: "https://picsum.photos/seed/jacket/400/300",
+        },
+        {
+          id: 4,
+          name: "Beanie",
+          price: 12.5,
+          img: "https://picsum.photos/seed/beanie/400/300",
+        },
+        {
+          id: 5,
+          name: "Sunglasses",
+          price: 29.99,
+          img: "https://picsum.photos/seed/ss/400/300",
+        },
+      ];
+
+      const productsEl = document.getElementById("products");
+      const cartEl = document.getElementById("cart");
+      const totalEl = document.getElementById("total");
+      const search = document.getElementById("search");
+
+      let cart = {};
+
+      function renderProducts(list) {
+        productsEl.innerHTML = "";
+        list.forEach((p) => {
+          const el = document.createElement("div");
+          el.className = "card";
+          el.innerHTML = `
+          <img src="${p.img}" alt="${p.name}">
+          <div style="margin-top:.5rem"><strong>${p.name}</strong></div>
+          <div class="row"><div style="color:var(--muted)">${format(p.price)}</div><button data-id="${p.id}">Add</button></div>
+        `;
+          productsEl.appendChild(el);
+        });
+      }
+
+      function format(n) {
+        return "$" + n.toFixed(2);
+      }
+
+      function renderCart() {
+        cartEl.innerHTML = "";
+        const items = Object.values(cart);
+        items.forEach((ci) => {
+          const d = document.createElement("div");
+          d.className = "cart-item";
+          d.innerHTML = `
+          <div style="flex:1">
+            <div style="font-size:.95rem">${ci.name}</div>
+            <div style="color:var(--muted);font-size:.9rem">${format(ci.price)}</div>
+          </div>
+          <div class="qty">
+            <button class="ghost" data-action="dec" data-id="${ci.id}">-</button>
+            <div>${ci.qty}</div>
+            <button class="ghost" data-action="inc" data-id="${ci.id}">+</button>
+            <button class="ghost" data-action="rem" data-id="${ci.id}">Remove</button>
+          </div>
+        `;
+          cartEl.appendChild(d);
+        });
+        const total = items.reduce((s, i) => s + i.price * i.qty, 0);
+        totalEl.textContent = format(total);
+      }
+
+      productsEl.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const id = Number(btn.dataset.id);
+        const p = PRODUCTS.find((x) => x.id === id);
+        if (!p) return;
+        if (cart[id]) cart[id].qty++;
+        else cart[id] = { ...p, qty: 1 };
+        renderCart();
+      });
+
+      cartEl.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = Number(btn.dataset.id);
+        if (action === "inc") cart[id].qty++;
+        if (action === "dec") {
+          cart[id].qty--;
+          if (cart[id].qty <= 0) delete cart[id];
+        }
+        if (action === "rem") delete cart[id];
+        renderCart();
+      });
+
+      document.getElementById("clear").addEventListener("click", () => {
+        cart = {};
+        renderCart();
+      });
+      document.getElementById("checkout").addEventListener("click", () => {
+        if (Object.keys(cart).length === 0) return alert("Cart is empty");
+        alert("Checkout — demo only. Total: " + totalEl.textContent);
+      });
+
+      search.addEventListener("input", () => {
+        const q = search.value.trim().toLowerCase();
+        renderProducts(
+          PRODUCTS.filter((p) => p.name.toLowerCase().includes(q)),
+        );
+      });
+
+      // Initial render
+      renderProducts(PRODUCTS);
+      renderCart();
+    </script>
+  </body>
+</html>
